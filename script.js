@@ -498,8 +498,6 @@
         };
 
     const isStraight = Math.abs(dirVec.x * outVec.x + dirVec.y * outVec.y) > 0.9;
-    let pts = [startPt, stopPt];
-    const stopIndex = 1;
     let rawTurn = [];
     if (isStraight) {
       rawTurn = [stopPt, exitStart];
@@ -514,12 +512,9 @@
     const turnOnly = buildPolyline(rawTurn);
     const turnEndS = stopS + turnOnly.length;
 
-    const combined = [startPt, ...rawTurn.slice(1)];
+    const combined = [startPt, ...rawTurn];
     if (!nextHandoff) {
       combined.push(exitEnd);
-    } else {
-      // Include a tiny overlap so handoff is seamless
-      combined.push({ x: exitStart.x + outVec.x * 2, y: exitStart.y + outVec.y * 2 });
     }
     const full = buildPolyline(combined);
     return { path: full, stopS, turnEndS, exitStart, exitEnd, nextHandoff };
@@ -2189,6 +2184,7 @@
           if (v.route.nextHandoff) {
             const nextAp = this.approachMap.get(v.route.nextHandoff.approachId);
             if (nextAp) {
+              const routeOvershoot = Math.max(0, v.s - (v.route.path.length - 1));
               const turn = nextAp.allowedTurns[Math.floor(Math.random() * nextAp.allowedTurns.length)];
               v.approachId = nextAp.id;
               v.jId = nextAp.jId;
@@ -2196,9 +2192,13 @@
               v.signalId = nextAp.signalId;
               v.turn = turn;
               v.route = nextAp.routes[turn];
-              v.s = 0;
+              v.s = routeOvershoot;
               v.hasEntered = false;
               v.honked = false;
+              const handoffPosition = samplePath(v.route.path, v.s);
+              v.x = handoffPosition.x;
+              v.y = handoffPosition.y;
+              v.angle = handoffPosition.angle;
               continue;
             }
           }
