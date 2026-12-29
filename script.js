@@ -146,6 +146,8 @@
 
   const BEST_DEFAULT = { level1: 0, crossroads: 0, avenue: 0, metro: 0, grid: 0 };
   const LEVEL1_TARGET = 10;
+  const EMERGENCY_PRIORITY_DISTANCE = 260;
+  const EMERGENCY_CLEARANCE_TIME = 0.85;
 
   /* --------------------------------------------------------------------------
    * SOUND ENGINE (Web Audio API)
@@ -1173,7 +1175,7 @@
     map.traffic = {
       spawnMin: 2.4,
       spawnMax: 3.1,
-      ambChance: 0,
+      ambChance: 0.14,
       pedRate: 0,
       maxActive: 8,
       speedScale: 0.8,
@@ -1209,6 +1211,7 @@
       this.map = null;
       this.signalMap = new Map();
       this.approachMap = new Map();
+      this.emergencyPriorities = new Map();
 
       this.vehicles = [];
       this.pedestrians = [];
@@ -1385,6 +1388,7 @@
       this.map = createMap(mapId);
       this.signalMap.clear();
       this.approachMap.clear();
+      this.emergencyPriorities.clear();
       for (const j of this.map.junctions) {
         for (const sig of Object.values(j.signals)) {
           this.signalMap.set(sig.id, sig);
@@ -1519,6 +1523,10 @@
     toggleSignal(sigId, silent = false) {
       const sig = this.signalMap.get(sigId);
       if (!sig) return;
+      if (this.emergencyPriorities.has(sig.jId)) {
+        if (!silent) this.showAlert("EMERGENCY PRIORITY ACTIVE — SIGNALS TEMPORARILY LOCKED");
+        return;
+      }
       if (this.allRedActive > 0) return;
 
       if (sig.state === "green") {
@@ -1556,6 +1564,10 @@
 
     swapAllAxes(silent = false) {
       if (this.allRedActive > 0) return;
+      if (this.emergencyPriorities.size > 0) {
+        if (!silent) this.showAlert("EMERGENCY PRIORITY ACTIVE — SIGNALS TEMPORARILY LOCKED");
+        return;
+      }
       for (const j of this.map.junctions) {
         const vertGreen = j.signals.N.state === "green" || j.signals.S.state === "green" || j.signals.N.pendingGreenTimer > 0;
         for (const [dir, sig] of Object.entries(j.signals)) {
@@ -2019,6 +2031,7 @@
       }
 
       // Signals
+      this.updateEmergencyPriority();
       this.updateSignals(dt);
 
       // Spawner
@@ -2048,6 +2061,152 @@
       }
       this.updateParticles(dt);
       this.updateHUD();
+    }
+
+    updateEmergencyPriority() {
+      if (this.allRedActive > 0) return;
+
+      const requests = new Map();
+      for (const vehicle of this.vehicles) {
+        if (vehicle.type !== "ambulance" || vehicle.crashed) continue;
+        const distanceToStop = vehicle.route.stopS - vehicle.halfL - 4 - vehicle.s;
+        if (distanceToStop > EMERGENCY_PRIORITY_DISTANCE || vehicle.s > vehicle.route.turnEndS + 48) continue;
+        const current = requests.get(vehicle.jId);
+        if (!current || distanceToStop < current.distanceToStop) {
+          requests.set(vehicle.jId, { vehicle, distanceToStop });
+        }
+      }
+
+      for (const junction of this.map.junctions) {
+        const request = requests.get(junction.id);
+        let priority = this.emergencyPriorities.get(junction.id);
+        if (request) {
+          if (!priority) {
+            const savedStates = {};
+            for (const signal of Object.values(junction.signals)) {
+              savedStates[signal.id] =
+                signal.state === "green" ||
+                (signal.state === "yellow" && signal.targetState === "green") ||
+                signal.pendingGreenTimer > 0;
+            }
+            priority = {
+              ambulanceId: request.vehicle.id,
+              signalId: request.vehicle.signalId,
+              savedStates,
+              phase: "closing",
+            };
+            this.emergencyPriorities.set(junction.id, priority);
+            this.showAlert("EMERGENCY INCOMING — CLEAR THE JUNCTION!");
+          } else if (priority.ambulanceId !== request.vehicle.id) {
+            priority.ambulanceId = request.vehicle.id;
+            priority.signalId = request.vehicle.signalId;
+            priority.phase = "closing";
+          }
+        } else if (priority && priority.phase !== "restoring" && priority.phase !== "restoring-granting") {
+          priority.phase = "restoring";
+        }
+
+        if (priority) this.advanceEmergencyPriority(junction, priority);
+      }
+    }
+
+    advanceEmergencyPriority(junction, priority) {
+      const signals = Object.values(junction.signals);
+      const targetSignal = signals.find((signal) => signal.id === priority.signalId);
+      if (!targetSignal) {
+        this.emergencyPriorities.delete(junction.id);
+        return;
+      }
+
+      if (priority.phase === "active") {
+        for (const signal of signals) {
+          if (signal === targetSignal) {
+            signal.state = "green";
+            signal.targetState = "green";
+            signal.yellowTimer = 0;
+            signal.pendingGreenTimer = 0;
+          } else {
+            this.closeSignalForEmergencyPriority(signal);
+          }
+        }
+        return;
+      }
+
+      if (priority.phase === "granting") {
+        const conflictingSignals = signals.filter((signal) => signal !== targetSignal);
+        for (const signal of conflictingSignals) this.closeSignalForEmergencyPriority(signal);
+        if (conflictingSignals.some((signal) => signal.state !== "red" || signal.pendingGreenTimer > 0)) {
+          this.closeSignalForEmergencyPriority(targetSignal);
+          priority.phase = "closing";
+          return;
+        }
+        if (targetSignal.state === "green") {
+          priority.phase = "active";
+          this.showAlert("EMERGENCY PRIORITY ACTIVE — KEEP THE LANE CLEAR!");
+        } else if (targetSignal.state === "red" && targetSignal.pendingGreenTimer <= 0) {
+          priority.phase = "closing";
+        }
+        return;
+      }
+
+      if (priority.phase === "restoring-granting") {
+        for (const signal of signals) {
+          if (priority.savedStates[signal.id] && signal.state === "red" && signal.pendingGreenTimer <= 0) {
+            signal.targetState = "green";
+            signal.pendingGreenTimer = EMERGENCY_CLEARANCE_TIME;
+          }
+        }
+        const restored = signals.every((signal) => !priority.savedStates[signal.id] || signal.state === "green");
+        if (restored) this.emergencyPriorities.delete(junction.id);
+        return;
+      }
+
+      for (const signal of signals) this.closeSignalForEmergencyPriority(signal);
+      if (signals.some((signal) => signal.state !== "red" || signal.pendingGreenTimer > 0)) return;
+      if (!this.isJunctionClear(junction.id, priority.ambulanceId)) return;
+
+      if (priority.phase === "closing") {
+        targetSignal.targetState = "green";
+        targetSignal.pendingGreenTimer = EMERGENCY_CLEARANCE_TIME;
+        priority.phase = "granting";
+        return;
+      }
+
+      const savedGreenSignals = signals.filter((signal) => priority.savedStates[signal.id]);
+      if (savedGreenSignals.length === 0) {
+        this.emergencyPriorities.delete(junction.id);
+        return;
+      }
+      for (const signal of savedGreenSignals) {
+        signal.targetState = "green";
+        signal.pendingGreenTimer = EMERGENCY_CLEARANCE_TIME;
+      }
+      priority.phase = "restoring-granting";
+    }
+
+    closeSignalForEmergencyPriority(signal) {
+      signal.pendingGreenTimer = 0;
+      if (signal.state === "green") {
+        signal.state = "yellow";
+        signal.targetState = "red";
+        signal.yellowTimer = 0.55;
+      } else {
+        signal.targetState = "red";
+      }
+    }
+
+    isJunctionClear(junctionId, protectedVehicleId) {
+      for (const vehicle of this.vehicles) {
+        if (vehicle.id === protectedVehicleId || vehicle.crashed || vehicle.jId !== junctionId) continue;
+        if (vehicle.hasEntered && vehicle.s < vehicle.route.turnEndS + 30) return false;
+
+        if (!vehicle.hasEntered) {
+          const distanceToStop = vehicle.route.stopS - vehicle.halfL - 4 - vehicle.s;
+          const stoppingDistance = (vehicle.speed * vehicle.speed) / (2 * vehicle.decel);
+          if (vehicle.speed > 8 && distanceToStop < stoppingDistance + 12) return false;
+        }
+      }
+      return true;
     }
 
     updateSignals(dt) {
