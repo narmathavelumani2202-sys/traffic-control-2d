@@ -435,6 +435,12 @@ kbd {
   text-align: center;
 }
 
+.start-panel {
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .brand-row {
   display: flex;
   align-items: center;
@@ -852,14 +858,22 @@ html[data-theme="night"] .map-thumb { background: #1d2b3e; }
   .map-card {
     flex-direction: row;
     align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 8px;
   }
   .map-thumb {
-    width: 72px;
-    flex-shrink: 0;
+    width: 56px;
+    flex: 0 0 56px;
+  }
+  .map-info {
+    flex: 1 1 auto;
+    min-width: 0;
   }
   .map-best {
     margin-top: 0;
     margin-left: auto;
+    white-space: nowrap;
   }
   .hint-chips {
     display: none;
@@ -870,11 +884,45 @@ html[data-theme="night"] .map-thumb { background: #1d2b3e; }
 }
 
 @media (max-width: 520px) {
+  .how-to-row {
+    display: none;
+  }
+  .game-subtitle {
+    display: none;
+  }
   .hud {
     top: 8px;
     left: 8px;
     right: 8px;
     gap: 6px;
+  }
+  .hud-left {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    max-width: calc(100vw - 16px);
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .hud-left .hud-pill {
+    gap: 5px;
+    padding: 0 8px;
+  }
+  .hud-right {
+    position: fixed;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+  .bottom-bar {
+    right: 8px;
+    bottom: 86px;
+    left: 8px;
+    justify-content: center;
   }
   .hud-pill, .hud-btn {
     height: 36px;
