@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CROSSFLOW — 2D Traffic Control Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="Crossflow 2D traffic control game board"></canvas>
+
+    <!-- Active Gameplay HUD -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-group hud-left">
+        <div class="hud-pill score-pill">
+          <span class="pill-label">SCORE</span>
+          <span id="hudScore" class="pill-value tabular">0</span>
+          <span id="hudCombo" class="combo-badge hidden">×1</span>
+        </div>
+        <div class="hud-pill wave-pill">
+          <span class="pill-label" id="hudClock">06:00</span>
+          <span id="hudPhase" class="pill-value-sm">Morning</span>
+        </div>
+        <div class="hud-pill lives-pill" aria-label="City integrity lives">
+          <span class="pill-label">LIVES</span>
+          <span id="hudLives" class="lives-row"></span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="hud-pill passed-pill">
+          <span class="pill-label">CLEARED</span>
+          <span id="hudPassed" class="pill-value tabular">0</span>
+        </div>
+        <div class="hud-pill best-pill">
+          <span class="pill-label">BEST</span>
+          <span id="hudBest" class="pill-value tabular">0</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <button id="btnAllRed" class="hud-btn action-btn" title="Emergency All-Stop (E)" disabled>
+          <span class="btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+          </span>
+          <span class="btn-text">HOLD</span>
+          <span id="allRedBar" class="cooldown-fill"></span>
+        </button>
+
+        <button id="btnSwap" class="hud-btn" title="Swap Lights (Space)">
+          <span class="btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="17 1 21 5 17 9"></polyline>
+              <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+              <polyline points="7 23 3 19 7 15"></polyline>
+              <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+            </svg>
+          </span>
+          <span class="btn-label-sm">SWAP</span>
+        </button>
+
+        <button id="btnSpeed" class="hud-btn" title="Toggle Speed (F)">
+          <span id="speedLabel" class="tabular">1×</span>
+        </button>
+
+        <button id="btnTheme" class="hud-btn icon-only" title="Cycle Theme: Day / Dusk / Night (T)" aria-label="Change time of day theme">
+          <svg id="themeIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+
+        <button id="btnMute" class="hud-btn icon-only" title="Mute / Unmute Sound (M)" aria-label="Toggle sound">
+          <svg id="muteIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </button>
+
+        <button id="btnPause" class="hud-btn icon-only" title="Pause (P)" aria-label="Pause game">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+          </svg>
+        </button>
+
+        <button id="btnHome" class="hud-btn icon-only" title="Menu" aria-label="Return to menu">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"></path>
+            <path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom Subtle Control Bar during play -->
+    <div id="bottomBar" class="bottom-bar hidden">
+      <div class="hint-chips">
+        <span class="chip"><kbd>Click</kbd> Signal</span>
+        <span class="chip"><kbd>Space</kbd> Swap Axis</span>
+        <span class="chip"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Lights</span>
+        <span class="chip"><kbd>E</kbd> All-Stop</span>
+        <span class="chip"><kbd>F</kbd> 2× Speed</span>
+        <span class="chip"><kbd>P</kbd> Pause</span>
+      </div>
+      <div id="alertToast" class="alert-toast hidden" role="status"></div>
+    </div>
+
+    <!-- Wave Announcement Banner -->
+    <div id="waveBanner" class="wave-banner hidden">
+      <span id="waveBannerSub" class="wave-sub">08:30</span>
+      <span id="waveBannerTitle" class="wave-title">RUSH HOUR</span>
+    </div>
+
+    <!-- Start / Title Screen -->
+    <div id="startOverlay" class="overlay">
+      <div class="panel start-panel">
+        <div class="brand-row">
+          <div class="mini-signal" aria-hidden="true">
+            <span class="dot r"></span>
+            <span class="dot y"></span>
+            <span class="dot g"></span>
+          </div>
+          <span class="brand-tag">TRAFFIC CONTROL</span>
+        </div>
+
+        <h1 class="game-title">CROSSFLOW</h1>
+        <p class="game-subtitle">
+          Direct signals, prevent collisions, prioritize ambulances, and keep the city moving through rush hour.
+        </p>
+
+        <div class="map-selector" role="radiogroup" aria-label="Choose intersection map">
+          <button class="map-card selected" data-map="crossroads" type="button">
+            <div class="map-thumb thumb-crossroads" aria-hidden="true">
+              <span class="road-h"></span><span class="road-v"></span>
+              <span class="sig-dot g"></span>
+            </div>
+            <div class="map-info">
+              <span class="map-name">Crossroads</span>
+              <span class="map-desc">Classic 4-way</span>
+            </div>
+            <span class="map-best tabular" data-best-for="crossroads">Best 0</span>
+          </button>
+
+          <button class="map-card" data-map="avenue" type="button">
+            <div class="map-thumb thumb-avenue" aria-hidden="true">
+              <span class="road-h wide"></span><span class="road-v wide"></span>
+              <span class="sig-dot y"></span>
+            </div>
+            <div class="map-info">
+              <span class="map-name">Grand Avenue</span>
+              <span class="map-desc">Dual-lane flow</span>
+            </div>
+            <span class="map-best tabular" data-best-for="avenue">Best 0</span>
+          </button>
+
+          <button class="map-card" data-map="metro" type="button">
+            <div class="map-thumb thumb-metro" aria-hidden="true">
+              <span class="road-h"></span>
+              <span class="road-v left"></span>
+              <span class="road-v right"></span>
+              <span class="sig-dot g"></span>
+            </div>
+            <div class="map-info">
+              <span class="map-name">Twin Metro</span>
+              <span class="map-desc">2 junctions</span>
+            </div>
+            <span class="map-best tabular" data-best-for="metro">Best 0</span>
+          </button>
+        </div>
+
+        <div class="start-actions">
+          <button id="btnPlay" class="primary-btn" type="button">
+            Start Shift
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <polygon points="6 4 20 12 6 20 6 4"></polygon>
+            </svg>
+          </button>
+          <div class="theme-pills" role="group" aria-label="Lighting theme">
+            <button class="theme-pill active" data-theme-set="day" type="button">Day</button>
+            <button class="theme-pill" data-theme-set="dusk" type="button">Dusk</button>
+            <button class="theme-pill" data-theme-set="night" type="button">Night</button>
+          </div>
+        </div>
+
+        <div class="how-to-row">
+          <div class="how-item"><strong>Click lights</strong> to toggle Green / Red</div>
+          <div class="how-item"><strong>Watch blinkers</strong> for left turns</div>
+          <div class="how-item"><strong>Clear ambulances</strong> for +100 pts</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pauseOverlay" class="overlay hidden">
+      <div class="panel compact-panel">
+        <span class="brand-tag">SHIFT PAUSED</span>
+        <h2 class="overlay-title">Take a Breather</h2>
+        <div class="stat-grid">
+          <div class="stat-box">
+            <span class="stat-lbl">Score</span>
+            <span id="pauseScore" class="stat-val tabular">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-lbl">Cleared</span>
+            <span id="pauseCleared" class="stat-val tabular">0</span>
+          </div>
+        </div>
+        <div class="overlay-actions">
+          <button id="btnResume" class="primary-btn" type="button">Resume</button>
+          <button id="btnRestartPause" class="secondary-btn" type="button">Restart</button>
+          <button id="btnMenuPause" class="secondary-btn" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameOverOverlay" class="overlay hidden">
+      <div class="panel compact-panel">
+        <span id="goTag" class="brand-tag danger">SHIFT ENDED</span>
+        <h2 id="goTitle" class="overlay-title">Gridlock Alert</h2>
+        <p id="goReason" class="go-reason">Too many traffic incidents disrupted the intersection.</p>
+
+        <div class="stat-grid four">
+          <div class="stat-box accent">
+            <span class="stat-lbl">Score</span>
+            <span id="goScore" class="stat-val tabular">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-lbl">Best</span>
+            <span id="goBest" class="stat-val tabular">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-lbl">Cleared</span>
+            <span id="goCleared" class="stat-val tabular">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-lbl">Ambulances</span>
+            <span id="goAmb" class="stat-val tabular">0</span>
+          </div>
+        </div>
+
+        <div id="newBestBadge" class="new-best hidden">NEW RECORD</div>
+
+        <div class="overlay-actions">
+          <button id="btnRetry" class="primary-btn" type="button">Try Again</button>
+          <button id="btnMenuGO" class="secondary-btn" type="button">Change Map</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
