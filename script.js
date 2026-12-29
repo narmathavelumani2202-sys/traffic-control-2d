@@ -160,6 +160,8 @@
       this.muted = false;
       this.lastHornAt = 0;
       this.lastChimeAt = 0;
+      this.trafficActive = false;
+      this.trafficNodes = null;
     }
 
     unlock() {
@@ -177,6 +179,76 @@
 
     setMuted(m) {
       this.muted = m;
+      if (m) {
+        this._stopTrafficLoop();
+      } else if (this.trafficActive) {
+        this._startTrafficLoop();
+      }
+    }
+
+    setTrafficActive(active) {
+      this.trafficActive = active;
+      if (active && !this.muted) {
+        this._startTrafficLoop();
+      } else {
+        this._stopTrafficLoop();
+      }
+    }
+
+    _startTrafficLoop() {
+      if (!this.ctx || this.ctx.state === "closed" || this.muted || !this.trafficActive || this.trafficNodes) return;
+
+      const now = this.ctx.currentTime;
+      const bufferLength = Math.floor(this.ctx.sampleRate * 2);
+      const buffer = this.ctx.createBuffer(1, bufferLength, this.ctx.sampleRate);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < bufferLength; i++) samples[i] = Math.random() * 2 - 1;
+
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+      noise.loop = true;
+      const highpass = this.ctx.createBiquadFilter();
+      highpass.type = "highpass";
+      highpass.frequency.setValueAtTime(90, now);
+      const lowpass = this.ctx.createBiquadFilter();
+      lowpass.type = "lowpass";
+      lowpass.frequency.setValueAtTime(520, now);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(0.035, now + 0.8);
+      const sweep = this.ctx.createOscillator();
+      sweep.type = "sine";
+      sweep.frequency.setValueAtTime(0.12, now);
+      const sweepDepth = this.ctx.createGain();
+      sweepDepth.gain.setValueAtTime(190, now);
+
+      noise.connect(highpass).connect(lowpass).connect(gain).connect(this.ctx.destination);
+      sweep.connect(sweepDepth);
+      sweepDepth.connect(lowpass.frequency);
+      this.trafficNodes = { noise, highpass, lowpass, gain, sweep, sweepDepth };
+      noise.start(now);
+      sweep.start(now);
+    }
+
+    _stopTrafficLoop() {
+      const nodes = this.trafficNodes;
+      if (!nodes) return;
+      this.trafficNodes = null;
+
+      if (this.ctx.state === "closed") return;
+      const stopAt = this.ctx.currentTime + 0.14;
+      nodes.gain.gain.cancelScheduledValues(this.ctx.currentTime);
+      nodes.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.035);
+      nodes.noise.onended = () => {
+        nodes.noise.disconnect();
+        nodes.highpass.disconnect();
+        nodes.lowpass.disconnect();
+        nodes.gain.disconnect();
+        nodes.sweep.disconnect();
+        nodes.sweepDepth.disconnect();
+      };
+      nodes.noise.stop(stopAt);
+      nodes.sweep.stop(stopAt);
     }
 
     _ready() {
@@ -1382,9 +1454,24 @@
       this.save.muted = !this.save.muted;
       this.sound.setMuted(this.save.muted);
       this.persistSave();
-      this.dom.muteIcon.innerHTML = this.save.muted
+      this.updateMuteButton();
+    }
+
+    updateMuteButton() {
+      const muted = this.save.muted;
+      this.dom.muteIcon.innerHTML = muted
         ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>'
         : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>';
+      this.dom.btnMute.title = muted ? "Unmute sound (M)" : "Mute sound (M)";
+      this.dom.btnMute.setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound");
+      this.dom.btnMute.setAttribute("aria-pressed", String(muted));
+    }
+
+    updatePauseButton() {
+      const paused = this.mode === "paused";
+      this.dom.btnPause.title = paused ? "Resume (P)" : "Pause (P)";
+      this.dom.btnPause.setAttribute("aria-label", paused ? "Resume game" : "Pause game");
+      this.dom.btnPause.setAttribute("aria-pressed", String(paused));
     }
 
     refreshMenuBests() {
@@ -1395,11 +1482,8 @@
       document.querySelectorAll(".map-card").forEach((card) => {
         card.classList.toggle("selected", card.dataset.map === this.selectedMap);
       });
-      if (this.save.muted) {
-        this.sound.setMuted(true);
-        this.dom.muteIcon.innerHTML =
-          '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>';
-      }
+      this.sound.setMuted(this.save.muted);
+      this.updateMuteButton();
     }
 
     loadMap(mapId) {
@@ -1438,6 +1522,7 @@
       this.sound.unlock();
       this.loadMap(this.selectedMap);
       this.mode = "playing";
+      this.sound.setTrafficActive(true);
       this.score = 0;
       this.passed = 0;
       this.ambulancesSaved = 0;
@@ -1463,6 +1548,7 @@
       this.dom.bottomBar.classList.remove("hidden");
       this.dom.speedLabel.textContent = "1×";
       this.dom.btnSpeed.classList.remove("active-toggle");
+      this.updatePauseButton();
 
       this.showWaveBanner(WAVES[0]);
       this.updateHUD();
@@ -1470,6 +1556,7 @@
     }
 
     returnToMenu() {
+      this.sound.setTrafficActive(false);
       this.mode = "menu";
       this.allRedActive = 0;
       this.savedSignalStates = null;
@@ -1480,6 +1567,7 @@
       this.dom.gameOverOverlay.classList.add("hidden");
       this.dom.waveBanner.classList.add("hidden");
       this.dom.startOverlay.classList.remove("hidden");
+      this.updatePauseButton();
       this.refreshMenuBests();
       this.loadMap(this.selectedMap);
     }
@@ -1487,14 +1575,18 @@
     togglePause() {
       if (this.mode === "playing") {
         this.mode = "paused";
+        this.sound.setTrafficActive(false);
         this.dom.pauseScore.textContent = String(this.score);
         this.dom.pauseCleared.textContent = String(this.passed);
         this.dom.pauseOverlay.classList.remove("hidden");
       } else if (this.mode === "paused") {
+        this.sound.unlock();
         this.mode = "playing";
+        this.sound.setTrafficActive(true);
         this.dom.pauseOverlay.classList.add("hidden");
         this.lastFrame = performance.now();
       }
+      this.updatePauseButton();
     }
 
     toggleSpeed() {
@@ -1506,6 +1598,7 @@
 
     triggerGameOver(reason) {
       if (this.mode === "gameover") return;
+      this.sound.setTrafficActive(false);
       this.mode = "gameover";
       const isVictory = reason === "victory";
       const prevBest = this.save.best[this.selectedMap] || 0;
@@ -1542,6 +1635,7 @@
       this.dom.newBestBadge.classList.toggle("hidden", !isNewBest);
       this.dom.gameOverOverlay.classList.remove("hidden");
       this.dom.waveBanner.classList.add("hidden");
+      this.updatePauseButton();
     }
 
     /* ------------------------------------------------------------------------
