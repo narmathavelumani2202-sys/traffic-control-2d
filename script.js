@@ -145,6 +145,7 @@
   ];
 
   const BEST_DEFAULT = { level1: 0, crossroads: 0, avenue: 0, metro: 0, grid: 0 };
+  const LEVEL1_TARGET = 10;
 
   /* --------------------------------------------------------------------------
    * SOUND ENGINE (Web Audio API)
@@ -1270,6 +1271,9 @@
         hudLives: document.getElementById("hudLives"),
         hudPassed: document.getElementById("hudPassed"),
         hudBest: document.getElementById("hudBest"),
+        level1Objective: document.getElementById("level1Objective"),
+        level1Progress: document.getElementById("level1Progress"),
+        level1ProgressBar: document.getElementById("level1ProgressBar"),
         btnAllRed: document.getElementById("btnAllRed"),
         allRedBar: document.getElementById("allRedBar"),
         btnSwap: document.getElementById("btnSwap"),
@@ -1300,6 +1304,7 @@
         pauseScore: document.getElementById("pauseScore"),
         pauseCleared: document.getElementById("pauseCleared"),
         goTitle: document.getElementById("goTitle"),
+        goTag: document.getElementById("goTag"),
         goReason: document.getElementById("goReason"),
         goScore: document.getElementById("goScore"),
         goBest: document.getElementById("goBest"),
@@ -1475,19 +1480,30 @@
     triggerGameOver(reason) {
       if (this.mode === "gameover") return;
       this.mode = "gameover";
+      const isVictory = reason === "victory";
       const prevBest = this.save.best[this.selectedMap] || 0;
       const isNewBest = this.score > prevBest;
       if (isNewBest) {
         this.save.best[this.selectedMap] = this.score;
         this.persistSave();
       }
-      this.dom.goTitle.textContent = reason === "crash" ? "Major Collision" : reason === "ambulance" ? "Emergency Delayed" : "Gridlock Alert";
-      this.dom.goReason.textContent =
-        reason === "crash"
-          ? "Too many intersection collisions shut down the junction."
-          : reason === "ambulance"
-          ? "Emergency response vehicles were delayed past critical time."
-          : "Traffic backed up past the city perimeter for too long.";
+      this.dom.goTag.textContent = isVictory ? "LEVEL COMPLETE" : "SHIFT ENDED";
+      this.dom.goTag.classList.toggle("danger", !isVictory);
+      this.dom.goTitle.textContent = isVictory
+        ? "Junction Cleared!"
+        : reason === "crash"
+        ? "Major Collision"
+        : reason === "ambulance"
+        ? "Emergency Delayed"
+        : "Gridlock Alert";
+      this.dom.goReason.textContent = isVictory
+        ? `You safely cleared ${LEVEL1_TARGET} vehicles and completed Level 1.`
+        : reason === "crash"
+        ? "Too many intersection collisions shut down the junction."
+        : reason === "ambulance"
+        ? "Emergency response vehicles were delayed past critical time."
+        : "Traffic backed up past the city perimeter for too long.";
+      this.dom.btnRetry.textContent = isVictory ? "Play Again" : "Try Again";
       this.dom.goScore.textContent = String(this.score);
       this.dom.goBest.textContent = String(this.save.best[this.selectedMap] || 0);
       this.dom.goCleared.textContent = String(this.passed);
@@ -2027,6 +2043,9 @@
       this.updatePedestrians(dt);
       this.updateVehicles(dt, false);
       this.checkCollisions();
+      if (this.mode === "playing" && this.map.id === "level1" && this.passed >= LEVEL1_TARGET) {
+        this.triggerGameOver("victory");
+      }
       this.updateParticles(dt);
       this.updateHUD();
     }
@@ -2476,6 +2495,10 @@
       this.dom.hudScore.textContent = String(this.score);
       this.dom.hudPassed.textContent = String(this.passed);
       this.dom.hudBest.textContent = String(Math.max(this.score, this.save.best[this.selectedMap] || 0));
+      const level1Progress = Math.min(this.passed, LEVEL1_TARGET);
+      this.dom.level1Objective.classList.toggle("hidden", this.selectedMap !== "level1");
+      this.dom.level1Progress.textContent = `${level1Progress} / ${LEVEL1_TARGET}`;
+      this.dom.level1ProgressBar.style.width = `${(level1Progress / LEVEL1_TARGET) * 100}%`;
       this.dom.hudClock.textContent = wave.clock;
       this.dom.hudPhase.textContent = wave.phase;
 

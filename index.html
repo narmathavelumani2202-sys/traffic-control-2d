@@ -29,6 +29,11 @@
       </div>
 
       <div class="hud-group hud-center">
+        <div id="level1Objective" class="hud-pill objective-pill hidden" role="status" aria-label="Level 1 objective progress">
+          <span class="pill-label">LEVEL 1 TARGET</span>
+          <span id="level1Progress" class="pill-value tabular">0 / 10</span>
+          <span class="objective-track" aria-hidden="true"><span id="level1ProgressBar"></span></span>
+        </div>
         <div class="hud-pill passed-pill">
           <span class="pill-label">CLEARED</span>
           <span id="hudPassed" class="pill-value tabular">0</span>
@@ -149,7 +154,7 @@
             </div>
             <div class="map-info">
               <span class="map-name">Level 1</span>
-              <span class="map-desc">Easy single junction</span>
+              <span class="map-desc">Safely clear 10 vehicles</span>
             </div>
             <span class="map-best tabular" data-best-for="level1">Best 0</span>
           </button>
@@ -227,7 +232,7 @@
         </div>
 
         <div class="how-to-row">
-          <div class="how-item"><strong>Level 1</strong> Easy signal practice</div>
+          <div class="how-item"><strong>Level 1</strong> Clear 10 vehicles with lives remaining</div>
           <div class="how-item"><strong>Click lights</strong> to toggle Green / Red</div>
           <div class="how-item"><strong>Watch blinkers</strong> for left turns</div>
           <div class="how-item"><strong>Clear ambulances</strong> for +100 pts</div>
@@ -241,7 +246,8 @@
         <span class="brand-tag">HOW TO PLAY</span>
         <h2 class="overlay-title">Traffic Control Guide</h2>
         <div class="instructions-list">
-          <div class="inst-row"><strong>Level 1 — Easy Junction:</strong> Practice at one quiet four-way junction. Traffic uses only straight or right turns, with fewer, slower cars and no pedestrians or ambulances.</div>
+          <div class="inst-row"><strong>Level 1 — Objective:</strong> Safely guide 10 vehicles through the quiet four-way junction before losing all 3 lives. The progress counter tracks vehicles that fully clear the map.</div>
+          <div class="inst-row"><strong>Easy traffic:</strong> Vehicles use only straight or right turns, with fewer, slower cars and no pedestrians or ambulances.</div>
           <div class="inst-row"><strong>Signals:</strong> Click any traffic light or lane approach to toggle Green / Red.</div>
           <div class="inst-row"><strong>Shortcuts:</strong> <kbd>Space</kbd> swaps axes, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or Arrows toggle lights, <kbd>E</kbd> triggers All-Stop, <kbd>F</kbd> toggles 2× speed, <kbd>P</kbd> pauses.</div>
           <div class="inst-row"><strong>Blinkers:</strong> Watch amber turn indicators—left-turning cars yield to oncoming traffic.</div>

@@ -184,6 +184,28 @@ html, body {
   transform: scale(0.8);
 }
 
+.objective-pill {
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.objective-track {
+  width: 72px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--kbd-bg);
+}
+
+.objective-track > span {
+  display: block;
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+
 .hud-btn {
   position: relative;
   display: inline-flex;
@@ -800,6 +822,13 @@ html[data-theme="night"] .map-thumb { background: #1d2b3e; }
 /* Responsive tweaks */
 @media (max-width: 780px) {
   .hud-center {
+    position: fixed;
+    top: 108px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .hud-center .passed-pill,
+  .hud-center .best-pill {
     display: none;
   }
   .map-selector {
