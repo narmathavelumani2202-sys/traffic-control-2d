@@ -1535,6 +1535,8 @@
       if (best) return best;
 
       // Priority 2: Approach lane zone rectangle
+      let bestZone = null;
+      let bestZoneDist = Infinity;
       for (const sig of this.signalMap.values()) {
         if (
           wx >= sig.zoneX - sig.zoneW * 0.5 &&
@@ -1542,10 +1544,14 @@
           wy >= sig.zoneY - sig.zoneH * 0.5 &&
           wy <= sig.zoneY + sig.zoneH * 0.5
         ) {
-          return sig.id;
+          const distance = Math.hypot(wx - sig.zoneX, wy - sig.zoneY);
+          if (distance < bestZoneDist) {
+            bestZone = sig.id;
+            bestZoneDist = distance;
+          }
         }
       }
-      return null;
+      return bestZone;
     }
 
     /* ------------------------------------------------------------------------
