@@ -122,14 +122,16 @@
     suv: ["#3d6e70", "#8c5c4a", "#52657a", "#b89c6a", "#dcd9d2", "#5d7a5e"],
     sport: ["#e63946", "#f59e0b", "#0ea5e9", "#f43f5e", "#10b981", "#f97316"],
     bus: ["#e5a93c", "#4b82b8", "#d96b43", "#4c9678"],
+    truck: ["#d8dce3", "#5a728a", "#c47a4b", "#4f7a65", "#a85c5c"],
     ambulance: ["#fafaf7"],
   };
 
   const VEHICLE_SPECS = {
-    sedan: { length: 38, width: 19, maxSpeed: 132, accel: 135, decel: 250, score: 10, patience: 18, weight: 0.50 },
-    suv: { length: 44, width: 21, maxSpeed: 118, accel: 112, decel: 225, score: 15, patience: 19, weight: 0.24 },
-    sport: { length: 39, width: 19, maxSpeed: 162, accel: 175, decel: 280, score: 20, patience: 15, weight: 0.14 },
-    bus: { length: 64, width: 23, maxSpeed: 96, accel: 78, decel: 185, score: 25, patience: 17, weight: 0.12 },
+    sedan: { length: 38, width: 19, maxSpeed: 132, accel: 135, decel: 250, score: 10, patience: 18, weight: 0.44 },
+    suv: { length: 44, width: 21, maxSpeed: 118, accel: 112, decel: 225, score: 15, patience: 19, weight: 0.22 },
+    sport: { length: 39, width: 19, maxSpeed: 162, accel: 175, decel: 280, score: 20, patience: 15, weight: 0.13 },
+    bus: { length: 64, width: 23, maxSpeed: 96, accel: 78, decel: 185, score: 25, patience: 17, weight: 0.11 },
+    truck: { length: 58, width: 22, maxSpeed: 92, accel: 74, decel: 175, score: 25, patience: 18, weight: 0.10 },
     ambulance: { length: 48, width: 21, maxSpeed: 166, accel: 165, decel: 270, score: 100, patience: 14, weight: 0 },
   };
 
@@ -1707,7 +1709,7 @@
         if (!hasAmb) return "ambulance";
       }
       let r = Math.random();
-      for (const type of ["sedan", "suv", "sport", "bus"]) {
+      for (const type of ["sedan", "suv", "sport", "bus", "truck"]) {
         r -= VEHICLE_SPECS[type].weight;
         if (r <= 0) return type;
       }
@@ -2814,6 +2816,17 @@
           ctx.shadowColor = redOn ? "#3b82f6" : "#ef4444";
           ctx.fillRect(hl - 17, 0, 3.5, v.width * 0.5 - 3);
           ctx.shadowBlur = 0;
+        } else if (v.type === "truck") {
+          // Cargo trailer + cab
+          ctx.fillStyle = "rgba(255,255,255,0.86)";
+          this.roundRect(ctx, -hl + 2, -hw + 2, v.length - 18, v.width - 4, 2.5);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(0,0,0,0.16)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = "#222b38";
+          this.roundRect(ctx, hl - 11, -hw + 3, 6, v.width - 6, 1.5);
+          ctx.fill();
         } else if (v.type === "bus") {
           // Roof AC units & front windshield
           ctx.fillStyle = "rgba(255,255,255,0.26)";
