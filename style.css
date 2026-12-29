@@ -480,7 +480,7 @@ kbd {
 /* Map Selector */
 .map-selector {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 10px;
   margin-bottom: 20px;
 }
@@ -535,6 +535,8 @@ html[data-theme="night"] .map-thumb { background: #1d2b3e; }
 }
 
 .map-thumb .road-h.wide { height: 20px; }
+.map-thumb .road-h.top { top: 32%; }
+.map-thumb .road-h.bot { top: 68%; }
 
 .map-thumb .road-v {
   position: absolute;

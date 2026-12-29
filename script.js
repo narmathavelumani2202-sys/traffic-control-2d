@@ -142,7 +142,7 @@
     { start: 195, clock: "00:00", phase: "Overtime", spawnMin: 0.60, spawnMax: 1.02, ambChance: 0.13, pedRate: 0.18, maxActive: 44 },
   ];
 
-  const BEST_DEFAULT = { crossroads: 0, avenue: 0, metro: 0 };
+  const BEST_DEFAULT = { crossroads: 0, avenue: 0, metro: 0, grid: 0 };
 
   /* --------------------------------------------------------------------------
    * SOUND ENGINE (Web Audio API)
@@ -955,9 +955,169 @@
     };
   }
 
+  function createGridMap() {
+    const roadHalf = 40;
+    const laneOffset = 20;
+    const stopDist = 62;
+    const exitDist = 660;
+    const xs = [320, 680];
+    const ys = [215, 485];
+
+    const junctions = [
+      { id: "j0", cx: xs[0], cy: ys[0], roadHalf, stopDist, cwOffset: roadHalf + 4, cwWidth: 16, signals: {} },
+      { id: "j1", cx: xs[1], cy: ys[0], roadHalf, stopDist, cwOffset: roadHalf + 4, cwWidth: 16, signals: {} },
+      { id: "j2", cx: xs[0], cy: ys[1], roadHalf, stopDist, cwOffset: roadHalf + 4, cwWidth: 16, signals: {} },
+      { id: "j3", cx: xs[1], cy: ys[1], roadHalf, stopDist, cwOffset: roadHalf + 4, cwWidth: 16, signals: {} },
+    ];
+
+    const jByPos = { "0,0": junctions[0], "1,0": junctions[1], "0,1": junctions[2], "1,1": junctions[3] };
+    const approaches = [];
+
+    for (let gy = 0; gy < 2; gy++) {
+      for (let gx = 0; gx < 2; gx++) {
+        const j = jByPos[`${gx},${gy}`];
+        const initialVertGreen = (gx + gy) % 2 === 0;
+
+        ["N", "S", "E", "W"].forEach((dir) => {
+          const dVec = DIR_VECS[dir];
+          const rVec = RIGHT_VECS[dir];
+          const isVertical = dir === "N" || dir === "S";
+
+          const isInternal =
+            (dir === "W" && gx === 1) ||
+            (dir === "E" && gx === 0) ||
+            (dir === "N" && gy === 1) ||
+            (dir === "S" && gy === 0);
+
+          let startPt;
+          if (isInternal) {
+            const nx = dir === "W" ? gx - 1 : dir === "E" ? gx + 1 : gx;
+            const ny = dir === "N" ? gy - 1 : dir === "S" ? gy + 1 : gy;
+            const neighbor = jByPos[`${nx},${ny}`];
+            startPt = {
+              x: neighbor.cx + dVec.x * stopDist + rVec.x * laneOffset,
+              y: neighbor.cy + dVec.y * stopDist + rVec.y * laneOffset,
+            };
+          } else {
+            startPt = {
+              x: j.cx - dVec.x * 460 + rVec.x * laneOffset,
+              y: j.cy - dVec.y * 460 + rVec.y * laneOffset,
+            };
+            if (dir === "N") startPt.y = -68;
+            if (dir === "S") startPt.y = WORLD_H + 68;
+            if (dir === "W") startPt.x = -68;
+            if (dir === "E") startPt.x = WORLD_W + 68;
+          }
+
+          const stopPt = {
+            x: j.cx - dVec.x * stopDist + rVec.x * laneOffset,
+            y: j.cy - dVec.y * stopDist + rVec.y * laneOffset,
+          };
+
+          const sigId = `${j.id}:${dir}`;
+          const defaultGreen = isVertical ? initialVertGreen : !initialVertGreen;
+          j.signals[dir] = {
+            id: sigId,
+            jId: j.id,
+            dir,
+            state: defaultGreen ? "green" : "red",
+            targetState: defaultGreen ? "green" : "red",
+            yellowTimer: 0,
+            pendingGreenTimer: 0,
+            keyLabel: null,
+            keyCode: null,
+            arrowKey: null,
+            postX: j.cx - dVec.x * (roadHalf + 24) + rVec.x * (roadHalf + 22),
+            postY: j.cy - dVec.y * (roadHalf + 24) + rVec.y * (roadHalf + 22),
+            zoneX: j.cx - dVec.x * (stopDist + 46) + rVec.x * laneOffset,
+            zoneY: j.cy - dVec.y * (stopDist + 46) + rVec.y * laneOffset,
+            zoneW: isVertical ? roadHalf + 16 : 98,
+            zoneH: isVertical ? 98 : roadHalf + 16,
+          };
+
+          const routes = {};
+          ["straight", "left", "right"].forEach((turn) => {
+            const exitDir = EXIT_DIRS[dir][turn];
+            let nextHandoff = null;
+            if (exitDir === "E" && gx === 0) {
+              const target = jByPos[`1,${gy}`];
+              nextHandoff = { x: j.cx + stopDist, y: j.cy + laneOffset, approachId: `${target.id}:W:0` };
+            } else if (exitDir === "W" && gx === 1) {
+              const target = jByPos[`0,${gy}`];
+              nextHandoff = { x: j.cx - stopDist, y: j.cy - laneOffset, approachId: `${target.id}:E:0` };
+            } else if (exitDir === "S" && gy === 0) {
+              const target = jByPos[`${gx},1`];
+              nextHandoff = { x: j.cx - laneOffset, y: j.cy + stopDist, approachId: `${target.id}:N:0` };
+            } else if (exitDir === "N" && gy === 1) {
+              const target = jByPos[`${gx},0`];
+              nextHandoff = { x: j.cx + laneOffset, y: j.cy - stopDist, approachId: `${target.id}:S:0` };
+            }
+            routes[turn] = buildRoutePath(startPt, stopPt, dVec, exitDir, laneOffset, j.cx, j.cy, stopDist, exitDist, nextHandoff);
+          });
+
+          approaches.push({
+            id: `${j.id}:${dir}:0`,
+            jId: j.id,
+            dir,
+            laneIdx: 0,
+            laneOffset,
+            startPt,
+            stopPt,
+            dirVec: dVec,
+            signalId: sigId,
+            allowedTurns: ["straight", "straight", "left", "right"],
+            routes,
+            canSpawn: !isInternal,
+          });
+        });
+      }
+    }
+
+    const buildings = [
+      { x: 48, y: 42, w: 120, h: 90, p: 0 },
+      { x: 410, y: 42, w: 180, h: 90, p: 1 },
+      { x: 815, y: 42, w: 130, h: 94, p: 2 },
+      { x: 48, y: 300, w: 115, h: 96, p: 3 },
+      { x: 820, y: 300, w: 126, h: 96, p: 4 },
+      { x: 48, y: 565, w: 120, h: 90, p: 2 },
+      { x: 410, y: 568, w: 180, h: 90, p: 0 },
+      { x: 815, y: 565, w: 130, h: 90, p: 1 },
+    ];
+
+    const plaza = { x: 412, y: 302, w: 176, h: 96, fx: 500, fy: 350, fr: 20 };
+
+    const trees = [
+      { x: 210, y: 78, r: 19 }, { x: 780, y: 78, r: 19 },
+      { x: 208, y: 350, r: 20 }, { x: 784, y: 350, r: 20 },
+      { x: 210, y: 615, r: 19 }, { x: 780, y: 615, r: 19 },
+    ];
+
+    return {
+      id: "grid",
+      name: "City Grid",
+      roadHalf,
+      lanesPerDir: 1,
+      laneWidth: 40,
+      roads: [
+        { orient: "v", cx: xs[0], half: roadHalf },
+        { orient: "v", cx: xs[1], half: roadHalf },
+        { orient: "h", cy: ys[0], half: roadHalf },
+        { orient: "h", cy: ys[1], half: roadHalf },
+      ],
+      junctions,
+      approaches,
+      crosswalks: [],
+      buildings,
+      trees,
+      plazas: [plaza],
+      pedEnabled: false,
+    };
+  }
+
   function createMap(mapId) {
     if (mapId === "avenue") return createAvenueMap();
     if (mapId === "metro") return createMetroMap();
+    if (mapId === "grid") return createGridMap();
     return createCrossroadsMap();
   }
 
