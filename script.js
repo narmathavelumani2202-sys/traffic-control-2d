@@ -446,6 +446,59 @@
     return true;
   }
 
+  function sweptOBBOverlap(a, b) {
+    const prevAX = Number.isFinite(a.prevX) ? a.prevX : a.x;
+    const prevAY = Number.isFinite(a.prevY) ? a.prevY : a.y;
+    const prevBX = Number.isFinite(b.prevX) ? b.prevX : b.x;
+    const prevBY = Number.isFinite(b.prevY) ? b.prevY : b.y;
+    const prevAAngle = Number.isFinite(a.prevAngle) ? a.prevAngle : a.angle;
+    const prevBAngle = Number.isFinite(b.prevAngle) ? b.prevAngle : b.angle;
+    const relX = prevAX - prevBX;
+    const relY = prevAY - prevBY;
+    const relMoveX = (a.x - prevAX) - (b.x - prevBX);
+    const relMoveY = (a.y - prevAY) - (b.y - prevBY);
+    const relMoveSq = relMoveX * relMoveX + relMoveY * relMoveY;
+    const closestT = relMoveSq > 0
+      ? Math.max(0, Math.min(1, -(relX * relMoveX + relY * relMoveY) / relMoveSq))
+      : 0;
+    const closestX = relX + relMoveX * closestT;
+    const closestY = relY + relMoveY * closestT;
+    const radiusA = Math.hypot(a.hitHalfL, a.hitHalfW);
+    const radiusB = Math.hypot(b.hitHalfL, b.hitHalfW);
+    const radius = radiusA + radiusB;
+    if (closestX * closestX + closestY * closestY > radius * radius) return false;
+
+    const angleDeltaA = Math.atan2(Math.sin(a.angle - prevAAngle), Math.cos(a.angle - prevAAngle));
+    const angleDeltaB = Math.atan2(Math.sin(b.angle - prevBAngle), Math.cos(b.angle - prevBAngle));
+    const sweepDistance = Math.max(
+      Math.sqrt(relMoveSq),
+      Math.abs(angleDeltaA) * radiusA,
+      Math.abs(angleDeltaB) * radiusB
+    );
+    const steps = Math.max(1, Math.ceil(sweepDistance / 4));
+
+    // Substep relative movement so fast vehicles cannot pass through between frames.
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const aAt = {
+        x: prevAX + (a.x - prevAX) * t,
+        y: prevAY + (a.y - prevAY) * t,
+        angle: prevAAngle + angleDeltaA * t,
+        hitHalfL: a.hitHalfL,
+        hitHalfW: a.hitHalfW,
+      };
+      const bAt = {
+        x: prevBX + (b.x - prevBX) * t,
+        y: prevBY + (b.y - prevBY) * t,
+        angle: prevBAngle + angleDeltaB * t,
+        hitHalfL: b.hitHalfL,
+        hitHalfW: b.hitHalfW,
+      };
+      if (obbOverlap(aAt, bAt)) return true;
+    }
+    return false;
+  }
+
   /* --------------------------------------------------------------------------
    * MAP BUILDER (Crossroads, Grand Avenue, Twin Metro)
    * Right-hand traffic convention throughout.
@@ -1772,6 +1825,9 @@
           x: initPos.x,
           y: initPos.y,
           angle: initPos.angle,
+          prevX: initPos.x,
+          prevY: initPos.y,
+          prevAngle: initPos.angle,
           speed: maxSpeed * (0.62 + Math.random() * 0.16),
           braking: false,
           hasEntered: false,
@@ -1994,6 +2050,10 @@
       const toRemove = [];
 
       for (const v of this.vehicles) {
+        v.prevX = v.x;
+        v.prevY = v.y;
+        v.prevAngle = v.angle;
+
         if (v.type === "ambulance") v.sirenPhase += dt * 9;
 
         if (v.crashed) {
@@ -2271,17 +2331,7 @@
         for (let j = i + 1; j < n; j++) {
           const b = this.vehicles[j];
           if (b.crashed) continue;
-          // Fast radius pre-check
-          const maxR = a.halfL + b.halfL;
-          const dx = a.x - b.x;
-          const dy = a.y - b.y;
-          if (dx * dx + dy * dy > maxR * maxR) continue;
-
-          // Ignore harmless gentle same-direction bumper kissing in queues
-          const dot = Math.cos(a.angle) * Math.cos(b.angle) + Math.sin(a.angle) * Math.sin(b.angle);
-          if (dot > 0.72 && Math.abs(a.speed - b.speed) < 35) continue;
-
-          if (obbOverlap(a, b)) {
+          if (sweptOBBOverlap(a, b)) {
             this.handleCrash(a, b);
             return;
           }
