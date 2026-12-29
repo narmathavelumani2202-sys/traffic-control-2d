@@ -29,10 +29,10 @@
       </div>
 
       <div class="hud-group hud-center">
-        <div id="level1Objective" class="hud-pill objective-pill hidden" role="status" aria-label="Level 1 objective progress">
-          <span class="pill-label">LEVEL 1 TARGET</span>
-          <span id="level1Progress" class="pill-value tabular">0 / 10</span>
-          <span class="objective-track" aria-hidden="true"><span id="level1ProgressBar"></span></span>
+        <div id="levelObjective" class="hud-pill objective-pill hidden" role="status" aria-label="Level objective progress">
+          <span id="levelObjectiveLabel" class="pill-label">LEVEL 1 TARGET</span>
+          <span id="levelObjectiveProgress" class="pill-value tabular">0 / 10</span>
+          <span class="objective-track" aria-hidden="true"><span id="levelObjectiveProgressBar"></span></span>
         </div>
         <div class="hud-pill passed-pill">
           <span class="pill-label">CLEARED</span>
@@ -159,6 +159,20 @@
             <span class="map-best tabular" data-best-for="level1">Best 0</span>
           </button>
 
+          <button class="map-card" data-map="level2" type="button">
+            <div class="map-thumb thumb-metro" aria-hidden="true">
+              <span class="road-h"></span>
+              <span class="road-v left"></span>
+              <span class="road-v right"></span>
+              <span class="sig-dot y"></span>
+            </div>
+            <div class="map-info">
+              <span class="map-name">Level 2</span>
+              <span class="map-desc">Busy twin junctions</span>
+            </div>
+            <span class="map-best tabular" data-best-for="level2">Best 0</span>
+          </button>
+
           <button class="map-card" data-map="crossroads" type="button">
             <div class="map-thumb thumb-crossroads" aria-hidden="true">
               <span class="road-h"></span><span class="road-v"></span>
@@ -233,6 +247,7 @@
 
         <div class="how-to-row">
           <div class="how-item"><strong>Level 1</strong> Clear 10 vehicles with lives remaining</div>
+          <div class="how-item"><strong>Level 2</strong> Clear 20 through two busy junctions</div>
           <div class="how-item"><strong>Click lights</strong> to toggle Green / Red</div>
           <div class="how-item"><strong>Watch blinkers</strong> for left turns</div>
           <div class="how-item"><strong>Prioritize ambulances</strong> for bonus points</div>
@@ -248,6 +263,7 @@
         <div class="instructions-list">
           <div class="inst-row"><strong>Level 1 — Objective:</strong> Safely guide 10 vehicles through the quiet four-way junction before losing all 3 lives. The progress counter tracks vehicles that fully clear the map.</div>
           <div class="inst-row"><strong>Easy traffic:</strong> Regular vehicles use only straight or right turns, with fewer and slower cars. Ambulances appear occasionally; their approach gets a protected green only after the junction is clear.</div>
+          <div class="inst-row"><strong>Level 2 — Challenge:</strong> Safely guide 20 vehicles through two connected junctions before losing all 3 lives. Expect faster, mixed traffic, pedestrians, and occasional ambulances; watch vehicles as they transfer between junctions.</div>
           <div class="inst-row"><strong>Signals:</strong> Click any traffic light or lane approach to toggle Green / Red.</div>
           <div class="inst-row"><strong>Shortcuts:</strong> <kbd>Space</kbd> swaps axes, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or Arrows toggle lights, <kbd>E</kbd> triggers All-Stop, <kbd>F</kbd> toggles 2× speed, <kbd>P</kbd> pauses.</div>
           <div class="inst-row"><strong>Blinkers:</strong> Watch amber turn indicators—left-turning cars yield to oncoming traffic.</div>

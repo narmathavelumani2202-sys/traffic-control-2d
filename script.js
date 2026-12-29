@@ -144,8 +144,8 @@
     { start: 195, clock: "00:00", phase: "Overtime", spawnMin: 0.60, spawnMax: 1.02, ambChance: 0.13, pedRate: 0.18, maxActive: 44 },
   ];
 
-  const BEST_DEFAULT = { level1: 0, crossroads: 0, avenue: 0, metro: 0, grid: 0 };
-  const LEVEL1_TARGET = 10;
+  const BEST_DEFAULT = { level1: 0, level2: 0, crossroads: 0, avenue: 0, metro: 0, grid: 0 };
+  const LEVEL_TARGETS = { level1: 10, level2: 20 };
   const EMERGENCY_PRIORITY_DISTANCE = 260;
   const EMERGENCY_CLEARANCE_TIME = 0.85;
 
@@ -1187,8 +1187,25 @@
     return map;
   }
 
+  function createLevel2Map() {
+    const map = createMetroMap();
+    map.id = "level2";
+    map.name = "Level 2";
+    map.traffic = {
+      spawnMin: 0.9,
+      spawnMax: 1.35,
+      ambChance: 0.14,
+      pedRate: 0.16,
+      maxActive: 18,
+      speedScale: 1.05,
+      vehicleTypes: ["sedan", "suv", "sport", "bus", "truck"],
+    };
+    return map;
+  }
+
   function createMap(mapId) {
     if (mapId === "level1") return createLevel1Map();
+    if (mapId === "level2") return createLevel2Map();
     if (mapId === "avenue") return createAvenueMap();
     if (mapId === "metro") return createMetroMap();
     if (mapId === "grid") return createGridMap();
@@ -1274,9 +1291,10 @@
         hudLives: document.getElementById("hudLives"),
         hudPassed: document.getElementById("hudPassed"),
         hudBest: document.getElementById("hudBest"),
-        level1Objective: document.getElementById("level1Objective"),
-        level1Progress: document.getElementById("level1Progress"),
-        level1ProgressBar: document.getElementById("level1ProgressBar"),
+        levelObjective: document.getElementById("levelObjective"),
+        levelObjectiveLabel: document.getElementById("levelObjectiveLabel"),
+        levelObjectiveProgress: document.getElementById("levelObjectiveProgress"),
+        levelObjectiveProgressBar: document.getElementById("levelObjectiveProgressBar"),
         btnAllRed: document.getElementById("btnAllRed"),
         allRedBar: document.getElementById("allRedBar"),
         btnSwap: document.getElementById("btnSwap"),
@@ -1501,7 +1519,7 @@
         ? "Emergency Delayed"
         : "Gridlock Alert";
       this.dom.goReason.textContent = isVictory
-        ? `You safely cleared ${LEVEL1_TARGET} vehicles and completed Level 1.`
+        ? `You safely cleared ${LEVEL_TARGETS[this.map.id]} vehicles and completed ${this.map.name}.`
         : reason === "crash"
         ? "Too many intersection collisions shut down the junction."
         : reason === "ambulance"
@@ -2056,7 +2074,8 @@
       this.updatePedestrians(dt);
       this.updateVehicles(dt, false);
       this.checkCollisions();
-      if (this.mode === "playing" && this.map.id === "level1" && this.passed >= LEVEL1_TARGET) {
+      const objectiveTarget = LEVEL_TARGETS[this.map.id];
+      if (this.mode === "playing" && objectiveTarget && this.passed >= objectiveTarget) {
         this.triggerGameOver("victory");
       }
       this.updateParticles(dt);
@@ -2654,10 +2673,14 @@
       this.dom.hudScore.textContent = String(this.score);
       this.dom.hudPassed.textContent = String(this.passed);
       this.dom.hudBest.textContent = String(Math.max(this.score, this.save.best[this.selectedMap] || 0));
-      const level1Progress = Math.min(this.passed, LEVEL1_TARGET);
-      this.dom.level1Objective.classList.toggle("hidden", this.selectedMap !== "level1");
-      this.dom.level1Progress.textContent = `${level1Progress} / ${LEVEL1_TARGET}`;
-      this.dom.level1ProgressBar.style.width = `${(level1Progress / LEVEL1_TARGET) * 100}%`;
+      const objectiveTarget = LEVEL_TARGETS[this.map.id] || 0;
+      const objectiveProgress = Math.min(this.passed, objectiveTarget);
+      this.dom.levelObjective.classList.toggle("hidden", objectiveTarget === 0);
+      this.dom.levelObjectiveLabel.textContent = `${this.map.name.toUpperCase()} TARGET`;
+      this.dom.levelObjectiveProgress.textContent = `${objectiveProgress} / ${objectiveTarget}`;
+      this.dom.levelObjectiveProgressBar.style.width = objectiveTarget
+        ? `${(objectiveProgress / objectiveTarget) * 100}%`
+        : "0%";
       this.dom.hudClock.textContent = wave.clock;
       this.dom.hudPhase.textContent = wave.phase;
 

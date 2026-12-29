@@ -631,6 +631,9 @@ html[data-theme="night"] .map-thumb { background: #1d2b3e; }
 
 .instructions-panel {
   max-width: 480px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   text-align: left;
 }
 
