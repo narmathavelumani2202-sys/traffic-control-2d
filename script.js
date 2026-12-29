@@ -1192,12 +1192,12 @@
     map.id = "level2";
     map.name = "Level 2";
     map.traffic = {
-      spawnMin: 0.9,
-      spawnMax: 1.35,
-      ambChance: 0.14,
-      pedRate: 0.16,
-      maxActive: 18,
-      speedScale: 1.05,
+      spawnMin: 0.75,
+      spawnMax: 1.1,
+      ambChance: 0.16,
+      pedRate: 0.19,
+      maxActive: 22,
+      speedScale: 1.08,
       vehicleTypes: ["sedan", "suv", "sport", "bus", "truck"],
     };
     return map;
