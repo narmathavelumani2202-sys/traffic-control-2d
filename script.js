@@ -1712,13 +1712,14 @@
     }
 
     canSpawnInApproach(ap, vehicleLen) {
-      const minGap = vehicleLen + 38;
       for (const v of this.vehicles) {
+        const minGap = (vehicleLen + v.length) * 0.5 + 38;
         if (v.approachId !== ap.id) continue;
         if (v.s < minGap) return false;
       }
       // Also guard against physical overlap near spawn point
       for (const v of this.vehicles) {
+        const minGap = (vehicleLen + v.length) * 0.5 + 38;
         if (Math.hypot(v.x - ap.startPt.x, v.y - ap.startPt.y) < minGap) return false;
       }
       return true;
@@ -1738,6 +1739,7 @@
         const palette = VEHICLE_PALETTES[type];
         const color = palette[Math.floor(Math.random() * palette.length)];
         const initPos = samplePath(route.path, 0);
+        const maxSpeed = spec.maxSpeed * (0.88 + Math.random() * 0.24);
 
         const v = {
           id: this.nextVid++,
@@ -1749,7 +1751,7 @@
           halfW: spec.width * 0.5,
           hitHalfL: spec.length * 0.40,
           hitHalfW: spec.width * 0.39,
-          maxSpeed: spec.maxSpeed * (0.94 + Math.random() * 0.12),
+          maxSpeed,
           accel: spec.accel,
           decel: spec.decel,
           score: spec.score,
@@ -1764,7 +1766,7 @@
           x: initPos.x,
           y: initPos.y,
           angle: initPos.angle,
-          speed: spec.maxSpeed * 0.72,
+          speed: maxSpeed * (0.62 + Math.random() * 0.16),
           braking: false,
           hasEntered: false,
           waitTime: 0,
@@ -2110,7 +2112,8 @@
           const lon = dx * fwdX + dy * fwdY;
           const lat = Math.abs(-dx * fwdY + dy * fwdX);
           if (lon > 2 && lat < (v.halfW + other.halfW) * 0.9) {
-            const desiredGap = 11;
+            const closingSpeed = Math.max(0, v.speed - other.speed);
+            const desiredGap = 12 + v.speed * 0.65 + closingSpeed * 0.25;
             const gap = lon - v.halfL - other.halfL - desiredGap;
             if (gap <= 2) {
               targetSpeed = 0;
