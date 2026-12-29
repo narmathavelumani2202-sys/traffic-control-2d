@@ -197,12 +197,16 @@
         </div>
 
         <div class="start-actions">
-          <button id="btnPlay" class="primary-btn" type="button">
-            Start Shift
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-              <polygon points="6 4 20 12 6 20 6 4"></polygon>
-            </svg>
-          </button>
+          <div class="menu-btn-row">
+            <button id="btnPlay" class="primary-btn" type="button">
+              Play
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4"></polygon>
+              </svg>
+            </button>
+            <button id="btnInstructions" class="secondary-btn" type="button">Instructions</button>
+            <button id="btnRestartMenu" class="secondary-btn" type="button">Restart</button>
+          </div>
           <div class="theme-pills" role="group" aria-label="Lighting theme">
             <button class="theme-pill active" data-theme-set="day" type="button">Day</button>
             <button class="theme-pill" data-theme-set="dusk" type="button">Dusk</button>
@@ -214,6 +218,24 @@
           <div class="how-item"><strong>Click lights</strong> to toggle Green / Red</div>
           <div class="how-item"><strong>Watch blinkers</strong> for left turns</div>
           <div class="how-item"><strong>Clear ambulances</strong> for +100 pts</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Instructions Overlay -->
+    <div id="instructionsOverlay" class="overlay hidden">
+      <div class="panel compact-panel instructions-panel">
+        <span class="brand-tag">HOW TO PLAY</span>
+        <h2 class="overlay-title">Traffic Control Guide</h2>
+        <div class="instructions-list">
+          <div class="inst-row"><strong>Signals:</strong> Click any traffic light or lane approach to toggle Green / Red.</div>
+          <div class="inst-row"><strong>Shortcuts:</strong> <kbd>Space</kbd> swaps axes, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or Arrows toggle lights, <kbd>E</kbd> triggers All-Stop, <kbd>F</kbd> toggles 2× speed, <kbd>P</kbd> pauses.</div>
+          <div class="inst-row"><strong>Blinkers:</strong> Watch amber turn indicators—left-turning cars yield to oncoming traffic.</div>
+          <div class="inst-row"><strong>Ambulances:</strong> Clear flashing ambulances quickly for +120 express points.</div>
+          <div class="inst-row"><strong>Lives:</strong> You have 3 lives. Avoid collisions, ambulance delays, and perimeter gridlocks.</div>
+        </div>
+        <div class="overlay-actions">
+          <button id="btnCloseInstructions" class="primary-btn" type="button">Got It</button>
         </div>
       </div>
     </div>

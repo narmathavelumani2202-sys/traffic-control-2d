@@ -1214,9 +1214,13 @@
         waveBannerSub: document.getElementById("waveBannerSub"),
         waveBannerTitle: document.getElementById("waveBannerTitle"),
         startOverlay: document.getElementById("startOverlay"),
+        instructionsOverlay: document.getElementById("instructionsOverlay"),
         pauseOverlay: document.getElementById("pauseOverlay"),
         gameOverOverlay: document.getElementById("gameOverOverlay"),
         btnPlay: document.getElementById("btnPlay"),
+        btnInstructions: document.getElementById("btnInstructions"),
+        btnCloseInstructions: document.getElementById("btnCloseInstructions"),
+        btnRestartMenu: document.getElementById("btnRestartMenu"),
         btnResume: document.getElementById("btnResume"),
         btnRestartPause: document.getElementById("btnRestartPause"),
         btnMenuPause: document.getElementById("btnMenuPause"),
@@ -1635,6 +1639,16 @@
       });
 
       this.dom.btnPlay.addEventListener("click", () => this.startGame());
+      this.dom.btnInstructions.addEventListener("click", () => {
+        this.sound.unlock();
+        this.dom.startOverlay.classList.add("hidden");
+        this.dom.instructionsOverlay.classList.remove("hidden");
+      });
+      this.dom.btnCloseInstructions.addEventListener("click", () => {
+        this.dom.instructionsOverlay.classList.add("hidden");
+        this.dom.startOverlay.classList.remove("hidden");
+      });
+      this.dom.btnRestartMenu.addEventListener("click", () => this.startGame());
       this.dom.btnResume.addEventListener("click", () => this.togglePause());
       this.dom.btnRestartPause.addEventListener("click", () => this.startGame());
       this.dom.btnMenuPause.addEventListener("click", () => this.returnToMenu());
