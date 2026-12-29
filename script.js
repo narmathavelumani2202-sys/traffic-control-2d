@@ -1293,6 +1293,7 @@
         hudLives: document.getElementById("hudLives"),
         hudPassed: document.getElementById("hudPassed"),
         hudBest: document.getElementById("hudBest"),
+        hudVehicles: document.getElementById("hudVehicles"),
         levelObjective: document.getElementById("levelObjective"),
         levelObjectiveLabel: document.getElementById("levelObjectiveLabel"),
         levelObjectiveProgress: document.getElementById("levelObjectiveProgress"),
@@ -2687,6 +2688,7 @@
       this.dom.hudScore.textContent = String(this.score);
       this.dom.hudPassed.textContent = String(this.passed);
       this.dom.hudBest.textContent = String(Math.max(this.score, this.save.best[this.selectedMap] || 0));
+      this.dom.hudVehicles.textContent = String(this.vehicles.filter((vehicle) => !vehicle.crashed).length);
       const objectiveTarget = LEVEL_TARGETS[this.map.id] || 0;
       const objectiveProgress = Math.min(this.passed, objectiveTarget);
       this.dom.levelObjective.classList.toggle("hidden", objectiveTarget === 0);

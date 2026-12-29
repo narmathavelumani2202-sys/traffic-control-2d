@@ -34,6 +34,10 @@
           <span id="levelObjectiveProgress" class="pill-value tabular">0 / 10</span>
           <span class="objective-track" aria-hidden="true"><span id="levelObjectiveProgressBar"></span></span>
         </div>
+        <div class="hud-pill traffic-pill" aria-label="Active vehicles in traffic">
+          <span class="pill-label">ACTIVE</span>
+          <span id="hudVehicles" class="pill-value tabular">0</span>
+        </div>
         <div class="hud-pill passed-pill">
           <span class="pill-label">CLEARED</span>
           <span id="hudPassed" class="pill-value tabular">0</span>
@@ -267,6 +271,7 @@
           <div class="inst-row"><strong>Level 2 — Rush hour:</strong> Safely guide 20 vehicles through two connected junctions within 4 minutes and before losing all 3 lives. Up to 22 vehicles can be active, with faster mixed traffic, pedestrians, and occasional ambulances; watch vehicles as they transfer between junctions.</div>
           <div class="inst-row"><strong>Countdown:</strong> The timer pauses with the game. If it reaches zero before the vehicle target, the level ends in failure.</div>
           <div class="inst-row"><strong>Scoring:</strong> Safely clear regular vehicles for their vehicle points plus 5; combos multiply vehicle points. Ambulances have separate express and delayed-clear bonuses.</div>
+          <div class="inst-row"><strong>HUD:</strong> Score, remaining timer, active vehicle count, and objective progress update live during play.</div>
           <div class="inst-row"><strong>Signals:</strong> Click any traffic light or lane approach to toggle Green / Red.</div>
           <div class="inst-row"><strong>Shortcuts:</strong> <kbd>Space</kbd> swaps axes, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or Arrows toggle lights, <kbd>E</kbd> triggers All-Stop, <kbd>F</kbd> toggles 2× speed, <kbd>P</kbd> pauses.</div>
           <div class="inst-row"><strong>Blinkers:</strong> Watch amber turn indicators—left-turning cars yield to oncoming traffic.</div>

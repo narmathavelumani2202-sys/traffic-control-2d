@@ -189,6 +189,11 @@ html, body {
   white-space: nowrap;
 }
 
+.traffic-pill {
+  gap: 6px;
+  white-space: nowrap;
+}
+
 .objective-track {
   width: 72px;
   height: 6px;
@@ -823,17 +828,23 @@ html[data-theme="night"] .map-thumb { background: #1d2b3e; }
 }
 
 /* Responsive tweaks */
-@media (max-width: 780px) {
+@media (max-width: 1120px) {
+  .hud-center .passed-pill,
+  .hud-center .best-pill {
+    display: none;
+  }
+}
+
+@media (max-width: 980px) {
   .hud-center {
     position: fixed;
     top: 108px;
     left: 50%;
     transform: translateX(-50%);
   }
-  .hud-center .passed-pill,
-  .hud-center .best-pill {
-    display: none;
-  }
+}
+
+@media (max-width: 780px) {
   .map-selector {
     grid-template-columns: 1fr;
     max-height: 38vh;
@@ -871,6 +882,17 @@ html[data-theme="night"] .map-thumb { background: #1d2b3e; }
   }
   .hud-btn.icon-only {
     width: 36px;
+  }
+  .objective-pill {
+    gap: 5px;
+    padding: 0 8px;
+  }
+  .objective-track {
+    width: 38px;
+  }
+  .traffic-pill {
+    gap: 5px;
+    padding: 0 9px;
   }
   .wave-pill, .btn-label-sm {
     display: none;
