@@ -483,6 +483,9 @@ kbd {
   grid-template-columns: repeat(2, 1fr);
   gap: 10px;
   margin-bottom: 20px;
+  max-height: 340px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .map-card {
@@ -801,6 +804,7 @@ html[data-theme="night"] .map-thumb { background: #1d2b3e; }
   }
   .map-selector {
     grid-template-columns: 1fr;
+    max-height: 38vh;
   }
   .map-card {
     flex-direction: row;

@@ -144,7 +144,7 @@
     { start: 195, clock: "00:00", phase: "Overtime", spawnMin: 0.60, spawnMax: 1.02, ambChance: 0.13, pedRate: 0.18, maxActive: 44 },
   ];
 
-  const BEST_DEFAULT = { crossroads: 0, avenue: 0, metro: 0, grid: 0 };
+  const BEST_DEFAULT = { level1: 0, crossroads: 0, avenue: 0, metro: 0, grid: 0 };
 
   /* --------------------------------------------------------------------------
    * SOUND ENGINE (Web Audio API)
@@ -1164,7 +1164,28 @@
     };
   }
 
+  function createLevel1Map() {
+    const map = createCrossroadsMap();
+    map.id = "level1";
+    map.name = "Level 1";
+    map.pedEnabled = false;
+    map.traffic = {
+      spawnMin: 2.4,
+      spawnMax: 3.1,
+      ambChance: 0,
+      pedRate: 0,
+      maxActive: 8,
+      speedScale: 0.8,
+      vehicleTypes: ["sedan", "suv"],
+    };
+    for (const approach of map.approaches) {
+      approach.allowedTurns = ["straight", "right"];
+    }
+    return map;
+  }
+
   function createMap(mapId) {
+    if (mapId === "level1") return createLevel1Map();
     if (mapId === "avenue") return createAvenueMap();
     if (mapId === "metro") return createMetroMap();
     if (mapId === "grid") return createGridMap();
@@ -1182,7 +1203,7 @@
 
       this.save = this.loadSave();
       this.theme = this.save.theme || "day";
-      this.selectedMap = this.save.lastMap || "crossroads";
+      this.selectedMap = this.save.lastMap || "level1";
 
       this.map = null;
       this.signalMap = new Map();
@@ -1291,16 +1312,16 @@
     loadSave() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return { best: { ...BEST_DEFAULT }, theme: "day", lastMap: "crossroads", muted: false };
+        if (!raw) return { best: { ...BEST_DEFAULT }, theme: "day", lastMap: "level1", muted: false };
         const parsed = JSON.parse(raw);
         return {
           best: { ...BEST_DEFAULT, ...(parsed.best || {}) },
           theme: THEMES[parsed.theme] ? parsed.theme : "day",
-          lastMap: parsed.lastMap || "crossroads",
+          lastMap: parsed.lastMap || "level1",
           muted: Boolean(parsed.muted),
         };
       } catch (_) {
-        return { best: { ...BEST_DEFAULT }, theme: "day", lastMap: "crossroads", muted: false };
+        return { best: { ...BEST_DEFAULT }, theme: "day", lastMap: "level1", muted: false };
       }
     }
 
@@ -1758,16 +1779,20 @@
 
     pickVehicleType(isDemo) {
       const wave = this.getCurrentWave();
-      if (!isDemo && Math.random() < wave.ambChance) {
+      const traffic = this.map.traffic;
+      const ambChance = traffic ? traffic.ambChance : wave.ambChance;
+      if (!isDemo && Math.random() < ambChance) {
         const hasAmb = this.vehicles.some((v) => v.type === "ambulance" && !v.crashed);
         if (!hasAmb) return "ambulance";
       }
-      let r = Math.random();
-      for (const type of ["sedan", "suv", "sport", "bus", "truck"]) {
+      const vehicleTypes = traffic ? traffic.vehicleTypes : ["sedan", "suv", "sport", "bus", "truck"];
+      const totalWeight = vehicleTypes.reduce((total, type) => total + VEHICLE_SPECS[type].weight, 0);
+      let r = Math.random() * totalWeight;
+      for (const type of vehicleTypes) {
         r -= VEHICLE_SPECS[type].weight;
         if (r <= 0) return type;
       }
-      return "sedan";
+      return vehicleTypes[0] || "sedan";
     }
 
     canSpawnInApproach(ap, vehicleLen) {
@@ -1798,7 +1823,7 @@
         const palette = VEHICLE_PALETTES[type];
         const color = palette[Math.floor(Math.random() * palette.length)];
         const initPos = samplePath(route.path, 0);
-        const maxSpeed = spec.maxSpeed * (0.88 + Math.random() * 0.24);
+        const maxSpeed = spec.maxSpeed * (0.88 + Math.random() * 0.24) * (this.map.traffic ? this.map.traffic.speedScale : 1);
 
         const v = {
           id: this.nextVid++,
@@ -1905,9 +1930,13 @@
       }
       this.updateSignals(dt);
       this.spawnTimer -= dt;
-      if (this.spawnTimer <= 0 && this.vehicles.length < 10) {
+      const traffic = this.map.traffic;
+      const demoMaxActive = traffic ? Math.min(traffic.maxActive, 10) : 10;
+      if (this.spawnTimer <= 0 && this.vehicles.length < demoMaxActive) {
         this.spawnVehicle(true);
-        this.spawnTimer = 1.65;
+        this.spawnTimer = traffic
+          ? traffic.spawnMin + Math.random() * (traffic.spawnMax - traffic.spawnMin)
+          : 1.65;
       }
       this.updateVehicles(dt, true);
       this.updateParticles(dt);
@@ -1978,15 +2007,20 @@
 
       // Spawner
       const wave = this.getCurrentWave();
+      const traffic = this.map.traffic;
       this.spawnTimer -= dt;
-      if (this.spawnTimer <= 0 && this.vehicles.length < wave.maxActive) {
+      const maxActive = traffic ? traffic.maxActive : wave.maxActive;
+      if (this.spawnTimer <= 0 && this.vehicles.length < maxActive) {
         this.spawnVehicle(false);
-        this.spawnTimer = wave.spawnMin + Math.random() * (wave.spawnMax - wave.spawnMin);
+        this.spawnTimer = traffic
+          ? traffic.spawnMin + Math.random() * (traffic.spawnMax - traffic.spawnMin)
+          : wave.spawnMin + Math.random() * (wave.spawnMax - wave.spawnMin);
       }
 
       this.pedSpawnTimer -= dt;
       if (this.pedSpawnTimer <= 0) {
-        if (Math.random() < wave.pedRate * 3) this.spawnPedestrian();
+        const pedRate = traffic ? traffic.pedRate : wave.pedRate;
+        if (Math.random() < pedRate * 3) this.spawnPedestrian();
         this.pedSpawnTimer = 3.5 + Math.random() * 2.5;
       }
 
