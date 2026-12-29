@@ -1942,13 +1942,13 @@
       for (const sig of this.signalMap.values()) {
         if (sig.state === "yellow") {
           sig.yellowTimer -= dt;
-          if (sig.yellowTimer <= 0) {
+          if (sig.yellowTimer <= 1e-6) {
             sig.state = sig.targetState;
             sig.yellowTimer = 0;
           }
         } else if (sig.pendingGreenTimer > 0) {
           sig.pendingGreenTimer -= dt;
-          if (sig.pendingGreenTimer <= 0) {
+          if (sig.pendingGreenTimer <= 1e-6) {
             sig.pendingGreenTimer = 0;
             if (this.allRedActive <= 0) {
               sig.state = "green";
