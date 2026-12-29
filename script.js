@@ -2977,59 +2977,57 @@
         const py = sig.postY;
 
         ctx.save();
-        // Ground shadow ring
+        // Ground shadow
         ctx.fillStyle = T.shadow;
-        ctx.beginPath();
-        ctx.arc(px + 2, py + 3, 18, 0, Math.PI * 2);
+        this.roundRect(ctx, px - 8, py - 19, 20, 42, 7);
         ctx.fill();
 
         // Interactive outer ring when hovered
         if (isHover) {
           ctx.strokeStyle = "#ffffff";
           ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.arc(px, py, 22, 0, Math.PI * 2);
+          this.roundRect(ctx, px - 12, py - 24, 24, 48, 9);
           ctx.stroke();
         }
 
-        // Housing disc
+        // 3-lamp traffic signal housing
         ctx.fillStyle = "#1f242d";
-        ctx.beginPath();
-        ctx.arc(px, py, 17, 0, Math.PI * 2);
+        this.roundRect(ctx, px - 10, py - 22, 20, 44, 7);
         ctx.fill();
         ctx.strokeStyle = "rgba(255,255,255,0.22)";
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.4;
         ctx.stroke();
 
-        // Glowing active lamp (amber-ring pulse during brief clearance before turning green)
         const isPending = sig.state === "red" && sig.pendingGreenTimer > 0;
-        const color =
-          sig.state === "green" ? "#22c55e" : sig.state === "yellow" ? "#f59e0b" : "#ef4444";
-        if (isPending) {
-          ctx.strokeStyle = "#f59e0b";
-          ctx.lineWidth = 2.6;
-          ctx.beginPath();
-          ctx.arc(px, py, 14, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-        ctx.fillStyle = color;
-        ctx.shadowColor = color;
-        ctx.shadowBlur = T.lampGlow ? 20 : 12;
-        ctx.beginPath();
-        ctx.arc(px, py, 10.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.shadowBlur = 0;
+        const lamps = [
+          { dy: -13, active: sig.state === "red", on: "#ef4444", off: "#4a1c1c" },
+          { dy: 0, active: sig.state === "yellow" || isPending, on: "#f59e0b", off: "#4a3514" },
+          { dy: 13, active: sig.state === "green", on: "#22c55e", off: "#163d24" },
+        ];
 
-        // Crisp specular highlight
-        ctx.fillStyle = "rgba(255,255,255,0.38)";
-        ctx.beginPath();
-        ctx.arc(px - 3, py - 3, 3.2, 0, Math.PI * 2);
-        ctx.fill();
+        for (const lamp of lamps) {
+          ctx.fillStyle = lamp.active ? lamp.on : lamp.off;
+          if (lamp.active) {
+            ctx.shadowColor = lamp.on;
+            ctx.shadowBlur = T.lampGlow ? 16 : 10;
+          }
+          ctx.beginPath();
+          ctx.arc(px, py + lamp.dy, 4.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          if (lamp.active) {
+            ctx.fillStyle = "rgba(255,255,255,0.45)";
+            ctx.beginPath();
+            ctx.arc(px - 1.4, py + lamp.dy - 1.4, 1.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
 
         // Small key hint badge tucked beside signal post during play
         if (this.mode === "playing" && sig.keyLabel) {
-          const kx = px + 14;
-          const ky = py + 14;
+          const kx = px + 16;
+          const ky = py + 16;
           ctx.fillStyle = "rgba(252, 250, 245, 0.92)";
           ctx.strokeStyle = "rgba(30, 36, 44, 0.25)";
           ctx.lineWidth = 1;
