@@ -146,6 +146,8 @@
 
   const BEST_DEFAULT = { level1: 0, level2: 0, crossroads: 0, avenue: 0, metro: 0, grid: 0 };
   const LEVEL_TARGETS = { level1: 10, level2: 20 };
+  const LEVEL_TIME_LIMITS = { level1: 180, level2: 240 };
+  const SAFE_CLEAR_BONUS = 5;
   const EMERGENCY_PRIORITY_DISTANCE = 260;
   const EMERGENCY_CLEARANCE_TIME = 0.85;
 
@@ -1456,6 +1458,7 @@
       this.dom.pauseOverlay.classList.add("hidden");
       this.dom.gameOverOverlay.classList.add("hidden");
       this.dom.hud.classList.remove("hidden");
+      this.dom.hud.classList.toggle("timed-level", Boolean(LEVEL_TIME_LIMITS[this.map.id]));
       this.dom.bottomBar.classList.remove("hidden");
       this.dom.speedLabel.textContent = "1×";
       this.dom.btnSpeed.classList.remove("active-toggle");
@@ -1470,6 +1473,7 @@
       this.allRedActive = 0;
       this.savedSignalStates = null;
       this.dom.hud.classList.add("hidden");
+      this.dom.hud.classList.remove("timed-level");
       this.dom.bottomBar.classList.add("hidden");
       this.dom.pauseOverlay.classList.add("hidden");
       this.dom.gameOverOverlay.classList.add("hidden");
@@ -1513,6 +1517,8 @@
       this.dom.goTag.classList.toggle("danger", !isVictory);
       this.dom.goTitle.textContent = isVictory
         ? "Junction Cleared!"
+        : reason === "timeout"
+        ? "Time Up!"
         : reason === "crash"
         ? "Major Collision"
         : reason === "ambulance"
@@ -1520,6 +1526,8 @@
         : "Gridlock Alert";
       this.dom.goReason.textContent = isVictory
         ? `You safely cleared ${LEVEL_TARGETS[this.map.id]} vehicles and completed ${this.map.name}.`
+        : reason === "timeout"
+        ? `Time ran out before ${LEVEL_TARGETS[this.map.id]} vehicles were safely cleared.`
         : reason === "crash"
         ? "Too many intersection collisions shut down the junction."
         : reason === "ambulance"
@@ -2077,6 +2085,12 @@
       const objectiveTarget = LEVEL_TARGETS[this.map.id];
       if (this.mode === "playing" && objectiveTarget && this.passed >= objectiveTarget) {
         this.triggerGameOver("victory");
+      } else if (
+        this.mode === "playing" &&
+        LEVEL_TIME_LIMITS[this.map.id] &&
+        this.elapsed >= LEVEL_TIME_LIMITS[this.map.id]
+      ) {
+        this.triggerGameOver("timeout");
       }
       this.updateParticles(dt);
       this.updateHUD();
@@ -2535,7 +2549,7 @@
           size: 18,
         });
       } else {
-        const pts = v.score * this.combo;
+        const pts = v.score * this.combo + SAFE_CLEAR_BONUS;
         this.score += pts;
         this.comboTimer = 4.2;
         if (this.passed % 5 === 0 && this.combo < 5) {
@@ -2681,8 +2695,17 @@
       this.dom.levelObjectiveProgressBar.style.width = objectiveTarget
         ? `${(objectiveProgress / objectiveTarget) * 100}%`
         : "0%";
-      this.dom.hudClock.textContent = wave.clock;
-      this.dom.hudPhase.textContent = wave.phase;
+      const timeLimit = LEVEL_TIME_LIMITS[this.map.id];
+      if (timeLimit) {
+        const remainingSeconds = Math.ceil(Math.max(0, timeLimit - this.elapsed));
+        const minutes = Math.floor(remainingSeconds / 60);
+        const seconds = remainingSeconds % 60;
+        this.dom.hudClock.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+        this.dom.hudPhase.textContent = "LEFT";
+      } else {
+        this.dom.hudClock.textContent = wave.clock;
+        this.dom.hudPhase.textContent = wave.phase;
+      }
 
       if (this.combo > 1) {
         this.dom.hudCombo.textContent = `×${this.combo}`;

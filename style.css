@@ -875,4 +875,7 @@ html[data-theme="night"] .map-thumb { background: #1d2b3e; }
   .wave-pill, .btn-label-sm {
     display: none;
   }
+  .hud.timed-level .wave-pill {
+    display: inline-flex;
+  }
 }
